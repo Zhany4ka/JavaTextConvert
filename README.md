@@ -64,6 +64,16 @@ java -cp out EncryptDecrypt unaffine 5 8 "IHHWVCSWFRCP"
 java -cp out EncryptDecrypt --alphabet cyrillic affine 2 1 "Привет"
 ```
 
+The Vigenère cipher uses a repeating key made only of letters from the
+selected alphabet. Each key letter adds its zero-based alphabet position as a
+shift. The key advances only on alphabet letters, so spaces, punctuation and
+digits are preserved and do not consume key characters:
+
+```sh
+java -cp out EncryptDecrypt vigenere LEMON "Attack at dawn!"
+java -cp out EncryptDecrypt unvigenere LEMON "Lxfopv ef rnhr!"
+```
+
 Run `java -cp out EncryptDecrypt --help` for the full command list, options
 and exit codes.
 

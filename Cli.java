@@ -26,6 +26,8 @@ public final class Cli {
             "  unshift <key>          Undo a Caesar shift by <key>",
             "  affine <a> <b>         Encrypt with (a * x + b) mod alphabet size",
             "  unaffine <a> <b>       Decrypt an affine cipher with a and b",
+            "  vigenere <key>         Encrypt with a repeating key of alphabet letters",
+            "  unvigenere <key>       Decrypt a Vigenere cipher with the same key",
             "  help                   Show this help",
             "",
             "Options:",
@@ -38,7 +40,8 @@ public final class Cli {
             "Non-alphabet characters are preserved by shift/unshift/affine and skipped",
             "by encode. Decode accepts numbers separated by whitespace, commas,",
             "semicolons or slashes. Affine key 'a' must be coprime with the alphabet",
-            "size; 'b' may be any integer.",
+            "size; 'b' may be any integer. Vigenere keys must be non-empty and contain",
+            "only letters of the selected alphabet.",
             "",
             "Exit status: 0 success, 1 invalid input data or I/O error, 2 usage error.");
 
@@ -118,6 +121,10 @@ public final class Cli {
                 return runPairKeyed(textArgs, in, out, err, command, selectedAlphabet, false);
             case "unaffine":
                 return runPairKeyed(textArgs, in, out, err, command, selectedAlphabet, true);
+            case "vigenere":
+                return runVigenere(textArgs, in, out, err, command, selectedAlphabet, false);
+            case "unvigenere":
+                return runVigenere(textArgs, in, out, err, command, selectedAlphabet, true);
             case "help":
                 out.print(USAGE);
                 return 0;
@@ -202,6 +209,24 @@ public final class Cli {
                 line -> reverse
                         ? AffineCipher.decrypt(line, a, b, alphabet)
                         : AffineCipher.encrypt(line, a, b, alphabet));
+    }
+
+    private static int runVigenere(String[] textArgs, BufferedReader in, PrintStream out, PrintStream err,
+                                   String command, Alphabet alphabet, boolean reverse) {
+        if (textArgs.length == 0) {
+            return usageError(err, "Missing key for '" + command + "'.");
+        }
+        String key = textArgs[0];
+        try {
+            VigenereCipher.validateKey(key, alphabet);
+        } catch (IllegalArgumentException exception) {
+            return usageError(err, exception.getMessage());
+        }
+        String[] remaining = Arrays.copyOfRange(textArgs, 1, textArgs.length);
+        return runTransform(remaining, in, out, err,
+                line -> reverse
+                        ? VigenereCipher.decrypt(line, key, alphabet)
+                        : VigenereCipher.encrypt(line, key, alphabet));
     }
 
     private static int runTransform(String[] textArgs, BufferedReader in, PrintStream out, PrintStream err,

@@ -236,6 +236,66 @@ public final class CliTest {
                     cyrillicNotCoprime.err());
         });
 
+        runner.test("encrypts and decrypts with a Vigenere key", () -> {
+            Result encrypted = run("", "vigenere", "LEMON", "ATTACKATDAWN");
+            TestRunner.assertEquals("vigenere exit code", 0, encrypted.exitCode());
+            TestRunner.assertEquals("vigenere stdout", "LXFOPVEFRNHR\n", encrypted.out());
+            TestRunner.assertEquals("vigenere stderr", "", encrypted.err());
+
+            Result decrypted = run("", "unvigenere", "LEMON", "LXFOPVEFRNHR");
+            TestRunner.assertEquals("unvigenere exit code", 0, decrypted.exitCode());
+            TestRunner.assertEquals("unvigenere stdout", "ATTACKATDAWN\n", decrypted.out());
+            TestRunner.assertEquals("unvigenere stderr", "", decrypted.err());
+
+            Result sentence = run("", "vigenere", "LEMON", "Attack", "at", "dawn!");
+            TestRunner.assertEquals("sentence stdout", "Lxfopv ef rnhr!\n", sentence.out());
+        });
+
+        runner.test("Vigenere commands honour the alphabet option and standard input", () -> {
+            Result encrypted = run("", "-a", "cyrillic", "vigenere", "АБ", "Привет");
+            TestRunner.assertEquals("Cyrillic vigenere exit code", 0, encrypted.exitCode());
+            TestRunner.assertEquals("Cyrillic vigenere stdout", "Псигеу\n", encrypted.out());
+            TestRunner.assertEquals("Cyrillic vigenere stderr", "", encrypted.err());
+
+            Result decrypted = run("Псигеу\n", "--alphabet=cyrillic", "unvigenere", "аб");
+            TestRunner.assertEquals("Cyrillic unvigenere exit code", 0, decrypted.exitCode());
+            TestRunner.assertEquals("Cyrillic unvigenere stdout", "Привет\n", decrypted.out());
+            TestRunner.assertEquals("Cyrillic unvigenere stderr", "", decrypted.err());
+
+            Result stream = run("Attack at dawn!\nA-A-A\n", "vigenere", "LEMON");
+            TestRunner.assertEquals("stream exit code", 0, stream.exitCode());
+            TestRunner.assertEquals("stream stdout", "Lxfopv ef rnhr!\nL-E-M\n", stream.out());
+            TestRunner.assertEquals("stream stderr", "", stream.err());
+        });
+
+        runner.test("reports Vigenere key errors with exit code 2", () -> {
+            Result missing = run("", "unvigenere");
+            TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
+            TestRunner.assertEquals("missing stdout", "", missing.out());
+            TestRunner.assertEquals("missing stderr",
+                    "Missing key for 'unvigenere'.\nRun with --help for usage.\n", missing.err());
+
+            Result invalid = run("", "vigenere", "K3y", "Hello");
+            TestRunner.assertEquals("invalid exit code", 2, invalid.exitCode());
+            TestRunner.assertEquals("invalid stdout", "", invalid.out());
+            TestRunner.assertEquals("invalid stderr",
+                    "Invalid Vigenere key character '3' at key position 1: the key must contain only letters of the latin alphabet.\nRun with --help for usage.\n",
+                    invalid.err());
+
+            Result empty = run("", "vigenere", "", "Hello");
+            TestRunner.assertEquals("empty exit code", 2, empty.exitCode());
+            TestRunner.assertEquals("empty stdout", "", empty.out());
+            TestRunner.assertEquals("empty stderr",
+                    "Vigenere key must not be empty.\nRun with --help for usage.\n", empty.err());
+
+            Result script = run("", "--alphabet", "cyrillic", "vigenere", "Key", "Привет");
+            TestRunner.assertEquals("script mismatch exit code", 2, script.exitCode());
+            TestRunner.assertEquals("script mismatch stdout", "", script.out());
+            TestRunner.assertEquals("script mismatch stderr",
+                    "Invalid Vigenere key character 'K' at key position 0: the key must contain only letters of the cyrillic alphabet.\nRun with --help for usage.\n",
+                    script.err());
+        });
+
         runner.test("reports alphabet option errors with exit code 2", () -> {
             Result missing = run("", "encode", "--alphabet");
             TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
@@ -319,6 +379,8 @@ public final class CliTest {
                     "unshift <key>",
                     "affine <a> <b>",
                     "unaffine <a> <b>",
+                    "vigenere <key>",
+                    "unvigenere <key>",
                     "-a, --alphabet <name>",
                     "-h, --help",
                     "Treat all following arguments as text",
