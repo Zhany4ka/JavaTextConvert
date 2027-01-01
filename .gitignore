@@ -1,0 +1,5 @@
+# Compiled classes
+*.class
+
+# Build output
+out/
