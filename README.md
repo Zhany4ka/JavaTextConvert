@@ -20,6 +20,18 @@ Previously generated strings without separators are ambiguous. Re-encode the
 original letters to get the new format. A1Z26 is for demonstration and does
 not protect sensitive text.
 
+The interactive prompts remain the default when the program is started without
+arguments. A command can also be given directly:
+
+```sh
+java -cp out EncryptDecrypt encode "AZ BY!"
+java -cp out EncryptDecrypt decode "1, 26; 2/25"
+```
+
+`encrypt` and `decrypt` are accepted as aliases. When no text argument is
+given, the command reads standard input line by line and writes one result
+line per input line.
+
 ## Tests
 
 The checks have no dependencies beyond a JDK. They compile the sources and

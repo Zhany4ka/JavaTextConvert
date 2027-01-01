@@ -1,4 +1,5 @@
-import java.util.Scanner;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 
 public class EncryptDecrypt {
 
@@ -11,29 +12,10 @@ public class EncryptDecrypt {
     }
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        System.out.print("Enter text to encrypt or decrypt: ");
-        if (!scanner.hasNextLine()) {
-            return;
-        }
-        String text = scanner.nextLine();
-
-        System.out.print("Enter 'encrypt' or 'decrypt': ");
-        if (!scanner.hasNextLine()) {
-            return;
-        }
-        String action = scanner.nextLine().trim();
-
-        try {
-            if (action.equalsIgnoreCase("encrypt")) {
-                System.out.println(encrypt(text));
-            } else if (action.equalsIgnoreCase("decrypt")) {
-                System.out.println(decrypt(text));
-            } else {
-                System.err.println("Invalid action. Enter 'encrypt' or 'decrypt'.");
-            }
-        } catch (IllegalArgumentException exception) {
-            System.err.println(exception.getMessage());
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+        int exitCode = Cli.run(args, in, System.out, System.err);
+        if (exitCode != 0) {
+            System.exit(exitCode);
         }
     }
 }

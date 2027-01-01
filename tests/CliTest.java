@@ -1,0 +1,143 @@
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+
+public final class CliTest {
+
+    private static final String TEXT_PROMPT = "Enter text to encrypt or decrypt: ";
+    private static final String ACTION_PROMPT = "Enter 'encrypt' or 'decrypt': ";
+
+    public static void main(String[] args) {
+        TestRunner runner = new TestRunner("CLI");
+
+        runner.test("encodes text from arguments", () -> {
+            Result result = run("", "encode", "AZ BY!");
+            TestRunner.assertEquals("exit code", 0, result.exitCode());
+            TestRunner.assertEquals("stdout", "1 26 2 25\n", result.out());
+            TestRunner.assertEquals("stderr", "", result.err());
+        });
+
+        runner.test("joins several text arguments with single spaces", () -> {
+            Result result = run("", "encode", "Hello", "World");
+            TestRunner.assertEquals("exit code", 0, result.exitCode());
+            TestRunner.assertEquals("stdout", "8 5 12 12 15 23 15 18 12 4\n", result.out());
+        });
+
+        runner.test("keeps the encrypt and decrypt aliases", () -> {
+            TestRunner.assertEquals("encrypt alias", "1 26\n", run("", "encrypt", "az").out());
+            TestRunner.assertEquals("decrypt alias", "AZ\n", run("", "decrypt", "1 26").out());
+        });
+
+        runner.test("decodes text with common separators", () -> {
+            Result result = run("", "decode", "1, 26; 2/25");
+            TestRunner.assertEquals("exit code", 0, result.exitCode());
+            TestRunner.assertEquals("stdout", "AZBY\n", result.out());
+        });
+
+        runner.test("reads and transforms standard input line by line", () -> {
+            Result encoded = run("Ab\nCd!\n\n", "encode");
+            TestRunner.assertEquals("encode exit code", 0, encoded.exitCode());
+            TestRunner.assertEquals("encode stdout", "1 2\n3 4\n\n", encoded.out());
+            TestRunner.assertEquals("encode stderr", "", encoded.err());
+
+            Result decoded = run("1 2\n3 4\n\n", "decode");
+            TestRunner.assertEquals("decode exit code", 0, decoded.exitCode());
+            TestRunner.assertEquals("decode stdout", "AB\nCD\n\n", decoded.out());
+        });
+
+        runner.test("treats empty standard input as no work", () -> {
+            Result result = run("", "encode");
+            TestRunner.assertEquals("exit code", 0, result.exitCode());
+            TestRunner.assertEquals("stdout", "", result.out());
+            TestRunner.assertEquals("stderr", "", result.err());
+        });
+
+        runner.test("reports invalid data with exit code 1", () -> {
+            Result result = run("", "decode", "27");
+            TestRunner.assertEquals("exit code", 1, result.exitCode());
+            TestRunner.assertEquals("stdout", "", result.out());
+            TestRunner.assertEquals("stderr", "Invalid token '27': expected a number from 1 to 26.\n", result.err());
+        });
+
+        runner.test("stops processing standard input at the first invalid line", () -> {
+            Result result = run("1\nbad\n2\n", "decode");
+            TestRunner.assertEquals("exit code", 1, result.exitCode());
+            TestRunner.assertEquals("stdout", "A\n", result.out());
+            TestRunner.assertEquals("stderr", "Invalid token 'bad': expected a number from 1 to 26.\n", result.err());
+        });
+
+        runner.test("rejects an unknown command with exit code 2", () -> {
+            Result result = run("", "frobnicate");
+            TestRunner.assertEquals("exit code", 2, result.exitCode());
+            TestRunner.assertEquals("stdout", "", result.out());
+            TestRunner.assertEquals("stderr",
+                    "Unknown command 'frobnicate'. Available commands: encode, encrypt, decode, decrypt.\n",
+                    result.err());
+        });
+
+        runner.test("runs the interactive prompt when no arguments are given", () -> {
+            Result encrypt = run("AZ BY!\nencrypt\n");
+            TestRunner.assertEquals("encrypt exit code", 0, encrypt.exitCode());
+            TestRunner.assertEquals("encrypt stdout",
+                    TEXT_PROMPT + ACTION_PROMPT + "1 26 2 25\n", encrypt.out());
+            TestRunner.assertEquals("encrypt stderr", "", encrypt.err());
+
+            Result decrypt = run(" 1 26 \n  DeCrYpT  \n");
+            TestRunner.assertEquals("decrypt exit code", 0, decrypt.exitCode());
+            TestRunner.assertEquals("decrypt stdout",
+                    TEXT_PROMPT + ACTION_PROMPT + "AZ\n", decrypt.out());
+        });
+
+        runner.test("reports an invalid interactive action with exit code 2", () -> {
+            Result result = run("hello\nshout\n");
+            TestRunner.assertEquals("exit code", 2, result.exitCode());
+            TestRunner.assertEquals("stdout", TEXT_PROMPT + ACTION_PROMPT, result.out());
+            TestRunner.assertEquals("stderr", "Invalid action. Enter 'encrypt' or 'decrypt'.\n", result.err());
+        });
+
+        runner.test("reports invalid interactive data with exit code 1", () -> {
+            Result result = run("27\ndecrypt\n");
+            TestRunner.assertEquals("exit code", 1, result.exitCode());
+            TestRunner.assertEquals("stdout", TEXT_PROMPT + ACTION_PROMPT, result.out());
+            TestRunner.assertEquals("stderr", "Invalid token '27': expected a number from 1 to 26.\n", result.err());
+        });
+
+        runner.test("returns quietly when interactive input ends early", () -> {
+            Result beforeText = run("");
+            TestRunner.assertEquals("before text exit code", 0, beforeText.exitCode());
+            TestRunner.assertEquals("before text stdout", TEXT_PROMPT, beforeText.out());
+            TestRunner.assertEquals("before text stderr", "", beforeText.err());
+
+            Result beforeAction = run("hello\n");
+            TestRunner.assertEquals("before action exit code", 0, beforeAction.exitCode());
+            TestRunner.assertEquals("before action stdout", TEXT_PROMPT + ACTION_PROMPT, beforeAction.out());
+            TestRunner.assertEquals("before action stderr", "", beforeAction.err());
+        });
+
+        System.exit(runner.summary());
+    }
+
+    private static Result run(String stdin, String... args) {
+        ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
+        ByteArrayOutputStream errBytes = new ByteArrayOutputStream();
+        int exitCode;
+        try (PrintStream out = new PrintStream(outBytes, true, StandardCharsets.UTF_8);
+                PrintStream err = new PrintStream(errBytes, true, StandardCharsets.UTF_8)) {
+            BufferedReader in = new BufferedReader(new StringReader(stdin));
+            exitCode = Cli.run(args, in, out, err);
+            out.flush();
+            err.flush();
+        }
+        return new Result(exitCode, normalize(outBytes.toString(StandardCharsets.UTF_8)),
+                normalize(errBytes.toString(StandardCharsets.UTF_8)));
+    }
+
+    private static String normalize(String text) {
+        return text.replace("\r\n", "\n");
+    }
+
+    private record Result(int exitCode, String out, String err) {
+    }
+}
