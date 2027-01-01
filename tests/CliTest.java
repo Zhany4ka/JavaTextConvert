@@ -1,5 +1,6 @@
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -439,16 +440,49 @@ public final class CliTest {
             TestRunner.assertEquals("before action stderr", "", beforeAction.err());
         });
 
+        runner.test("reports an I/O failure while reading standard input", () -> {
+            Result streamed = runWithReader(failingReader(), "encode");
+            TestRunner.assertEquals("stream exit code", 1, streamed.exitCode());
+            TestRunner.assertEquals("stream stdout", "", streamed.out());
+            TestRunner.assertEquals("stream stderr",
+                    "Error reading standard input: simulated read failure\n", streamed.err());
+
+            Result interactive = runWithReader(failingReader());
+            TestRunner.assertEquals("interactive exit code", 1, interactive.exitCode());
+            TestRunner.assertEquals("interactive stdout", TEXT_PROMPT, interactive.out());
+            TestRunner.assertEquals("interactive stderr",
+                    "Error reading standard input: simulated read failure\n", interactive.err());
+        });
+
+        runner.test("one-shot text arguments do not read standard input", () -> {
+            Result result = runWithReader(failingReader(), "encode", "AZ");
+            TestRunner.assertEquals("exit code", 0, result.exitCode());
+            TestRunner.assertEquals("stdout", "1 26\n", result.out());
+            TestRunner.assertEquals("stderr", "", result.err());
+        });
+
         System.exit(runner.summary());
     }
 
+    private static BufferedReader failingReader() {
+        return new BufferedReader(new StringReader("")) {
+            @Override
+            public String readLine() throws IOException {
+                throw new IOException("simulated read failure");
+            }
+        };
+    }
+
     private static Result run(String stdin, String... args) {
+        return runWithReader(new BufferedReader(new StringReader(stdin)), args);
+    }
+
+    private static Result runWithReader(BufferedReader in, String... args) {
         ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
         ByteArrayOutputStream errBytes = new ByteArrayOutputStream();
         int exitCode;
         try (PrintStream out = new PrintStream(outBytes, true, StandardCharsets.UTF_8);
                 PrintStream err = new PrintStream(errBytes, true, StandardCharsets.UTF_8)) {
-            BufferedReader in = new BufferedReader(new StringReader(stdin));
             exitCode = Cli.run(args, in, out, err);
             out.flush();
             err.flush();
