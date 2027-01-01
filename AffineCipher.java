@@ -23,7 +23,8 @@ public final class AffineCipher {
         int size = alphabet.size();
         int multiplier = Math.floorMod(a, size);
         int shift = Math.floorMod(b, size);
-        return AlphabetTransform.mapLetters(text, alphabet, index -> (multiplier * index + shift) % size);
+        return AlphabetTransform.mapLetters(text, alphabet,
+                (index, ordinal) -> (multiplier * index + shift) % size);
     }
 
     public static String decrypt(String text, int a, int b) {
@@ -38,7 +39,7 @@ public final class AffineCipher {
         int shift = Math.floorMod(b, size);
         int inverse = modularInverse(multiplier, size);
         return AlphabetTransform.mapLetters(text, alphabet,
-                index -> Math.floorMod(inverse * (index - shift), size));
+                (index, ordinal) -> Math.floorMod(inverse * (index - shift), size));
     }
 
     /**

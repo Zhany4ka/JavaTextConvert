@@ -17,7 +17,7 @@ public final class ShiftCipher {
         Objects.requireNonNull(alphabet, "alphabet");
         int size = alphabet.size();
         int offset = Math.floorMod(key, size);
-        return AlphabetTransform.mapLetters(text, alphabet, index -> (index + offset) % size);
+        return AlphabetTransform.mapLetters(text, alphabet, (index, ordinal) -> (index + offset) % size);
     }
 
     public static String unshift(String text, int key) {
@@ -29,6 +29,6 @@ public final class ShiftCipher {
         int size = alphabet.size();
         int offset = Math.floorMod(key, size);
         int inverse = offset == 0 ? 0 : size - offset;
-        return AlphabetTransform.mapLetters(text, alphabet, index -> (index + inverse) % size);
+        return AlphabetTransform.mapLetters(text, alphabet, (index, ordinal) -> (index + inverse) % size);
     }
 }
