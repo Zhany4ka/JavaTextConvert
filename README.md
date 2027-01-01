@@ -1,2 +1,20 @@
 # JavaTextConvert
-Java Technology 
+
+A command-line demo of the A1Z26 letter-to-number encoding.
+
+Compile and run with a JDK:
+
+```sh
+javac EncryptDecrypt.java
+java EncryptDecrypt
+```
+
+Choose `encrypt` to encode English letters to their alphabet positions.
+Case is ignored. Spaces, punctuation and characters outside A–Z are skipped.
+Choose `decrypt` to turn space-separated numbers from 1 through 26 into
+uppercase English letters.
+
+For example, `AZ BY!` encodes to `1 26 2 25` and decodes to `AZBY`.
+Previously generated strings without separators are ambiguous. Re-encode the
+original letters to get the new format. A1Z26 is for demonstration and does
+not protect sensitive text.
