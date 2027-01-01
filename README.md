@@ -53,6 +53,17 @@ java -cp out EncryptDecrypt --alphabet cyrillic decode "17 18 10 3 6 20"
 
 `--` ends option parsing, so text that starts with a dash can follow it.
 
+The affine cipher encrypts a letter at zero-based position `x` as
+`(a * x + b) mod n`, where `n` is the alphabet size. The multiplier `a` must
+be coprime with `n` so that the mapping can be reversed; `b` may be any
+integer:
+
+```sh
+java -cp out EncryptDecrypt affine 5 8 "AFFINECIPHER"
+java -cp out EncryptDecrypt unaffine 5 8 "IHHWVCSWFRCP"
+java -cp out EncryptDecrypt --alphabet cyrillic affine 2 1 "Привет"
+```
+
 Run `java -cp out EncryptDecrypt --help` for the full command list, options
 and exit codes.
 

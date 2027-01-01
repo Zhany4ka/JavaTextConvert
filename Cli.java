@@ -24,6 +24,8 @@ public final class Cli {
             "  decode, decrypt        Decode position numbers back to uppercase letters",
             "  shift <key>            Caesar-shift letters by <key>, preserving case",
             "  unshift <key>          Undo a Caesar shift by <key>",
+            "  affine <a> <b>         Encrypt with (a * x + b) mod alphabet size",
+            "  unaffine <a> <b>       Decrypt an affine cipher with a and b",
             "  help                   Show this help",
             "",
             "Options:",
@@ -31,10 +33,12 @@ public final class Cli {
             "  -h, --help             Show this help",
             "  --                     Treat all following arguments as text",
             "",
-            "If no text arguments follow the command and its key, lines are read from",
-            "standard input. Text arguments are joined with single spaces. Non-alphabet",
-            "characters are preserved by shift/unshift and skipped by encode. Decode",
-            "accepts numbers separated by whitespace, commas, semicolons or slashes.",
+            "If no text arguments follow the command and its key(s), lines are read",
+            "from standard input. Text arguments are joined with single spaces.",
+            "Non-alphabet characters are preserved by shift/unshift/affine and skipped",
+            "by encode. Decode accepts numbers separated by whitespace, commas,",
+            "semicolons or slashes. Affine key 'a' must be coprime with the alphabet",
+            "size; 'b' may be any integer.",
             "",
             "Exit status: 0 success, 1 invalid input data or I/O error, 2 usage error.");
 
@@ -110,6 +114,10 @@ public final class Cli {
                 return runKeyed(textArgs, in, out, err, false, command, selectedAlphabet);
             case "unshift":
                 return runKeyed(textArgs, in, out, err, true, command, selectedAlphabet);
+            case "affine":
+                return runPairKeyed(textArgs, in, out, err, command, selectedAlphabet, false);
+            case "unaffine":
+                return runPairKeyed(textArgs, in, out, err, command, selectedAlphabet, true);
             case "help":
                 out.print(USAGE);
                 return 0;
@@ -165,6 +173,35 @@ public final class Cli {
                 line -> reverse
                         ? ShiftCipher.unshift(line, key, alphabet)
                         : ShiftCipher.shift(line, key, alphabet));
+    }
+
+    private static int runPairKeyed(String[] textArgs, BufferedReader in, PrintStream out, PrintStream err,
+                                    String command, Alphabet alphabet, boolean reverse) {
+        if (textArgs.length < 2) {
+            return usageError(err,
+                    "Missing keys for '" + command + "'. Usage: " + command + " <a> <b> [text...]");
+        }
+        int[] keys = new int[2];
+        for (int index = 0; index < keys.length; index++) {
+            try {
+                keys[index] = Integer.parseInt(textArgs[index]);
+            } catch (NumberFormatException exception) {
+                return usageError(err,
+                        "Invalid key '" + textArgs[index] + "' for '" + command + "': expected an integer.");
+            }
+        }
+        try {
+            AffineCipher.validateKey(keys[0], alphabet);
+        } catch (IllegalArgumentException exception) {
+            return usageError(err, exception.getMessage());
+        }
+        int a = keys[0];
+        int b = keys[1];
+        String[] remaining = Arrays.copyOfRange(textArgs, 2, textArgs.length);
+        return runTransform(remaining, in, out, err,
+                line -> reverse
+                        ? AffineCipher.decrypt(line, a, b, alphabet)
+                        : AffineCipher.encrypt(line, a, b, alphabet));
     }
 
     private static int runTransform(String[] textArgs, BufferedReader in, PrintStream out, PrintStream err,

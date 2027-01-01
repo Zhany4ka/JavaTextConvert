@@ -162,6 +162,80 @@ public final class CliTest {
             TestRunner.assertEquals("stderr", "", result.err());
         });
 
+        runner.test("encrypts and decrypts with affine keys", () -> {
+            Result encrypted = run("", "affine", "5", "8", "AFFINECIPHER");
+            TestRunner.assertEquals("affine exit code", 0, encrypted.exitCode());
+            TestRunner.assertEquals("affine stdout", "IHHWVCSWFRCP\n", encrypted.out());
+            TestRunner.assertEquals("affine stderr", "", encrypted.err());
+
+            Result decrypted = run("", "unaffine", "5", "8", "IHHWVCSWFRCP");
+            TestRunner.assertEquals("unaffine exit code", 0, decrypted.exitCode());
+            TestRunner.assertEquals("unaffine stdout", "AFFINECIPHER\n", decrypted.out());
+            TestRunner.assertEquals("unaffine stderr", "", decrypted.err());
+        });
+
+        runner.test("affine commands honour the alphabet option and standard input", () -> {
+            Result encrypted = run("", "--alphabet", "cyrillic", "affine", "2", "1", "Привет");
+            TestRunner.assertEquals("Cyrillic affine exit code", 0, encrypted.exitCode());
+            TestRunner.assertEquals("Cyrillic affine stdout", "Автекё\n", encrypted.out());
+
+            Result decrypted = run("Автекё\n", "-a", "cyrillic", "unaffine", "2", "1");
+            TestRunner.assertEquals("Cyrillic unaffine exit code", 0, decrypted.exitCode());
+            TestRunner.assertEquals("Cyrillic unaffine stdout", "Привет\n", decrypted.out());
+            TestRunner.assertEquals("Cyrillic unaffine stderr", "", decrypted.err());
+        });
+
+        runner.test("affine a=1 matches the shift command", () -> {
+            TestRunner.assertEquals("shift 3", "Khoor, Zruog!\n",
+                    run("", "shift", "3", "Hello, World!").out());
+            TestRunner.assertEquals("affine 1 3", "Khoor, Zruog!\n",
+                    run("", "affine", "1", "3", "Hello, World!").out());
+            TestRunner.assertEquals("unaffine 1 3", "Hello, World!\n",
+                    run("", "unaffine", "1", "3", "Khoor, Zruog!").out());
+        });
+
+        runner.test("reports affine key errors with exit code 2", () -> {
+            Result missing = run("", "affine", "5");
+            TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
+            TestRunner.assertEquals("missing stdout", "", missing.out());
+            TestRunner.assertEquals("missing stderr",
+                    "Missing keys for 'affine'. Usage: affine <a> <b> [text...]\nRun with --help for usage.\n",
+                    missing.err());
+
+            Result badA = run("", "affine", "five", "8", "A");
+            TestRunner.assertEquals("bad a exit code", 2, badA.exitCode());
+            TestRunner.assertEquals("bad a stdout", "", badA.out());
+            TestRunner.assertEquals("bad a stderr",
+                    "Invalid key 'five' for 'affine': expected an integer.\nRun with --help for usage.\n",
+                    badA.err());
+
+            Result badB = run("", "unaffine", "5", "x", "A");
+            TestRunner.assertEquals("bad b exit code", 2, badB.exitCode());
+            TestRunner.assertEquals("bad b stdout", "", badB.out());
+            TestRunner.assertEquals("bad b stderr",
+                    "Invalid key 'x' for 'unaffine': expected an integer.\nRun with --help for usage.\n",
+                    badB.err());
+
+            Result overflow = run("", "affine", "999999999999", "1", "A");
+            TestRunner.assertEquals("overflow exit code", 2, overflow.exitCode());
+            TestRunner.assertEquals("overflow stderr",
+                    "Invalid key '999999999999' for 'affine': expected an integer.\nRun with --help for usage.\n",
+                    overflow.err());
+
+            Result notCoprime = run("", "affine", "2", "1", "A");
+            TestRunner.assertEquals("not coprime exit code", 2, notCoprime.exitCode());
+            TestRunner.assertEquals("not coprime stdout", "", notCoprime.out());
+            TestRunner.assertEquals("not coprime stderr",
+                    "Invalid affine key 'a' = 2: it must be coprime with the alphabet size 26.\nRun with --help for usage.\n",
+                    notCoprime.err());
+
+            Result cyrillicNotCoprime = run("", "--alphabet", "cyrillic", "affine", "3", "1", "А");
+            TestRunner.assertEquals("Cyrillic not coprime exit code", 2, cyrillicNotCoprime.exitCode());
+            TestRunner.assertEquals("Cyrillic not coprime stderr",
+                    "Invalid affine key 'a' = 3: it must be coprime with the alphabet size 33.\nRun with --help for usage.\n",
+                    cyrillicNotCoprime.err());
+        });
+
         runner.test("reports alphabet option errors with exit code 2", () -> {
             Result missing = run("", "encode", "--alphabet");
             TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
@@ -243,6 +317,8 @@ public final class CliTest {
                     "decode, decrypt",
                     "shift <key>",
                     "unshift <key>",
+                    "affine <a> <b>",
+                    "unaffine <a> <b>",
                     "-a, --alphabet <name>",
                     "-h, --help",
                     "Treat all following arguments as text",
