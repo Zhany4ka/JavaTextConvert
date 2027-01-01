@@ -41,26 +41,26 @@ public final class A1Z26 {
         StringBuilder result = new StringBuilder();
         for (String token : encoded.split("\\s+")) {
             int position = parsePosition(token, alphabet);
-            if (position < 0) {
-                throw new IllegalArgumentException(
-                        "Expected numbers from 1 to " + alphabet.size() + " separated by spaces.");
-            }
             result.append(alphabet.letterAt(position - 1));
         }
         return result.toString();
     }
 
     private static int parsePosition(String token, Alphabet alphabet) {
-        if (token.isEmpty() || token.length() > 9) {
-            return -1;
-        }
-        for (int index = 0; index < token.length(); index++) {
+        boolean digitsOnly = !token.isEmpty() && token.length() <= 9;
+        for (int index = 0; digitsOnly && index < token.length(); index++) {
             char digit = token.charAt(index);
             if (digit < '0' || digit > '9') {
-                return -1;
+                digitsOnly = false;
             }
         }
-        int position = Integer.parseInt(token);
-        return position >= 1 && position <= alphabet.size() ? position : -1;
+        if (digitsOnly) {
+            int position = Integer.parseInt(token);
+            if (position >= 1 && position <= alphabet.size()) {
+                return position;
+            }
+        }
+        throw new IllegalArgumentException(
+                "Invalid token '" + token + "': expected a number from 1 to " + alphabet.size() + ".");
     }
 }

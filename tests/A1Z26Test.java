@@ -83,6 +83,27 @@ public final class A1Z26Test {
             TestRunner.assertThrows(NullPointerException.class, () -> A1Z26.decode("1", null));
         });
 
+        runner.test("names the invalid token and the valid range in errors", () -> {
+            IllegalArgumentException tooLarge = TestRunner.assertThrows(
+                    IllegalArgumentException.class, () -> A1Z26.decode("1 27 3"));
+            TestRunner.assertEquals("number above range",
+                    "Invalid token '27': expected a number from 1 to 26.", tooLarge.getMessage());
+
+            IllegalArgumentException notANumber = TestRunner.assertThrows(
+                    IllegalArgumentException.class, () -> A1Z26.decode("1 x 2"));
+            TestRunner.assertEquals("non-numeric token",
+                    "Invalid token 'x': expected a number from 1 to 26.", notANumber.getMessage());
+
+            IllegalArgumentException cyrillicTooLarge = TestRunner.assertThrows(
+                    IllegalArgumentException.class, () -> A1Z26.decode("34", Alphabet.CYRILLIC));
+            TestRunner.assertEquals("Cyrillic range",
+                    "Invalid token '34': expected a number from 1 to 33.", cyrillicTooLarge.getMessage());
+
+            IllegalArgumentException overflow = TestRunner.assertThrows(
+                    IllegalArgumentException.class, () -> A1Z26.decode("999999999999"));
+            TestRunner.assertTrue("long token is still named", overflow.getMessage().contains("999999999999"));
+        });
+
         System.exit(runner.summary());
     }
 }
