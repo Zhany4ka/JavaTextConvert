@@ -41,6 +41,18 @@ java -cp out EncryptDecrypt shift 3 "Hello, World!"
 java -cp out EncryptDecrypt unshift 3 "Khoor, Zruog!"
 ```
 
+Both the Latin alphabet (26 letters, the default) and the Russian Cyrillic
+alphabet (33 letters, including Ё) are supported. Select one with
+`-a`/`--alphabet`; the option may appear before or after the command and
+accepts `latin` or `cyrillic`:
+
+```sh
+java -cp out EncryptDecrypt --alphabet cyrillic encode "Привет"
+java -cp out EncryptDecrypt --alphabet cyrillic decode "17 18 10 3 6 20"
+```
+
+`--` ends option parsing, so text that starts with a dash can follow it.
+
 ## Tests
 
 The checks have no dependencies beyond a JDK. They compile the sources and

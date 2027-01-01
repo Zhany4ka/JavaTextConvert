@@ -123,6 +123,93 @@ public final class CliTest {
                     "Invalid key '999999999999' for 'shift': expected an integer.\n", overflow.err());
         });
 
+        runner.test("selects the Cyrillic alphabet for every command", () -> {
+            TestRunner.assertEquals("encode", "17 18 10 3 6 20\n",
+                    run("", "--alphabet", "cyrillic", "encode", "Привет").out());
+            TestRunner.assertEquals("decode", "ПРИВЕТ\n",
+                    run("", "--alphabet", "cyrillic", "decode", "17, 18; 10 / 3, 6, 20").out());
+            TestRunner.assertEquals("shift", "Рсйгёу\n",
+                    run("", "--alphabet", "cyrillic", "shift", "1", "Привет").out());
+            TestRunner.assertEquals("unshift", "Привет\n",
+                    run("", "--alphabet", "cyrillic", "unshift", "1", "Рсйгёу").out());
+        });
+
+        runner.test("accepts alphabet options before or after the command", () -> {
+            TestRunner.assertEquals("after command", "17 18 10 3 6 20\n",
+                    run("", "encode", "--alphabet", "cyrillic", "Привет").out());
+            TestRunner.assertEquals("short option", "17 18 10 3 6 20\n",
+                    run("", "-a", "cyrillic", "encode", "Привет").out());
+            TestRunner.assertEquals("equals form", "17 18 10 3 6 20\n",
+                    run("", "encode", "--alphabet=cyrillic", "Привет").out());
+            TestRunner.assertEquals("case-insensitive name", "17 18 10 3 6 20\n",
+                    run("", "--alphabet", "CYRILLIC", "encode", "Привет").out());
+            TestRunner.assertEquals("last option wins", "\n",
+                    run("", "--alphabet", "cyrillic", "-a", "latin", "encode", "Привет").out());
+        });
+
+        runner.test("uses the Latin alphabet by default", () -> {
+            TestRunner.assertEquals("Cyrillic is skipped", "\n", run("", "encode", "Привет").out());
+            TestRunner.assertEquals("Latin positions", "QRJCFT\n",
+                    run("", "decode", "17 18 10 3 6 20").out());
+        });
+
+        runner.test("applies the alphabet option to standard input", () -> {
+            Result result = run("Привет\nмир\n", "--alphabet", "cyrillic", "encode");
+            TestRunner.assertEquals("exit code", 0, result.exitCode());
+            TestRunner.assertEquals("stdout", "17 18 10 3 6 20\n14 10 18\n", result.out());
+            TestRunner.assertEquals("stderr", "", result.err());
+        });
+
+        runner.test("reports alphabet option errors with exit code 2", () -> {
+            Result missing = run("", "encode", "--alphabet");
+            TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
+            TestRunner.assertEquals("missing stdout", "", missing.out());
+            TestRunner.assertEquals("missing stderr",
+                    "Missing value for '--alphabet'. Expected 'latin' or 'cyrillic'.\n", missing.err());
+
+            Result missingShort = run("", "-a");
+            TestRunner.assertEquals("missing short exit code", 2, missingShort.exitCode());
+            TestRunner.assertEquals("missing short stderr",
+                    "Missing value for '-a'. Expected 'latin' or 'cyrillic'.\n", missingShort.err());
+
+            Result unknown = run("", "--alphabet", "greek", "encode", "A");
+            TestRunner.assertEquals("unknown exit code", 2, unknown.exitCode());
+            TestRunner.assertEquals("unknown stdout", "", unknown.out());
+            TestRunner.assertEquals("unknown stderr",
+                    "Unknown alphabet 'greek'. Expected 'latin' or 'cyrillic'.\n", unknown.err());
+
+            Result empty = run("", "--alphabet=", "encode", "A");
+            TestRunner.assertEquals("empty exit code", 2, empty.exitCode());
+            TestRunner.assertEquals("empty stderr",
+                    "Missing value for '--alphabet'. Expected 'latin' or 'cyrillic'.\n", empty.err());
+        });
+
+        runner.test("rejects unknown options and missing commands", () -> {
+            Result unknownOption = run("", "encode", "--bogus", "A");
+            TestRunner.assertEquals("option exit code", 2, unknownOption.exitCode());
+            TestRunner.assertEquals("option stdout", "", unknownOption.out());
+            TestRunner.assertEquals("option stderr", "Unknown option '--bogus'.\n", unknownOption.err());
+
+            Result missingCommand = run("", "--alphabet", "cyrillic");
+            TestRunner.assertEquals("command exit code", 2, missingCommand.exitCode());
+            TestRunner.assertEquals("command stdout", "", missingCommand.out());
+            TestRunner.assertEquals("command stderr", "Missing command.\n", missingCommand.err());
+        });
+
+        runner.test("treats arguments after -- as literal text", () -> {
+            TestRunner.assertEquals("dash-prefixed text", "1 2 3\n",
+                    run("", "encode", "--", "-ABC-").out());
+            Result optionText = run("", "decode", "--", "--alphabet");
+            TestRunner.assertEquals("option-looking text exit code", 1, optionText.exitCode());
+            TestRunner.assertEquals("option-looking text stdout", "", optionText.out());
+            TestRunner.assertEquals("option-looking text stderr",
+                    "Invalid token '--alphabet': expected a number from 1 to 26.\n", optionText.err());
+            TestRunner.assertEquals("command after --", "1 26\n",
+                    run("", "--", "encode", "AZ").out());
+            TestRunner.assertEquals("negative key after --", "ZY\n",
+                    run("", "shift", "--", "-1", "AZ").out());
+        });
+
         runner.test("runs the interactive prompt when no arguments are given", () -> {
             Result encrypt = run("AZ BY!\nencrypt\n");
             TestRunner.assertEquals("encrypt exit code", 0, encrypt.exitCode());
