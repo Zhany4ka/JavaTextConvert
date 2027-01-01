@@ -98,6 +98,16 @@ public final class VigenereCipherTest {
             TestRunner.assertThrows(NullPointerException.class, () -> VigenereCipher.decrypt("Hello", "KEY", null));
         });
 
+        runner.test("validates keys without transforming text", () -> {
+            VigenereCipher.validateKey("Key", Alphabet.LATIN);
+            VigenereCipher.validateKey("ключ", Alphabet.CYRILLIC);
+            TestRunner.assertThrows(IllegalArgumentException.class, () -> VigenereCipher.validateKey("", Alphabet.LATIN));
+            TestRunner.assertThrows(IllegalArgumentException.class, () -> VigenereCipher.validateKey("K3y", Alphabet.LATIN));
+            TestRunner.assertThrows(IllegalArgumentException.class, () -> VigenereCipher.validateKey("Key", Alphabet.CYRILLIC));
+            TestRunner.assertThrows(NullPointerException.class, () -> VigenereCipher.validateKey(null, Alphabet.LATIN));
+            TestRunner.assertThrows(NullPointerException.class, () -> VigenereCipher.validateKey("Key", null));
+        });
+
         System.exit(runner.summary());
     }
 }

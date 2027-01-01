@@ -31,6 +31,15 @@ public final class VigenereCipher {
         return transform(text, key, alphabet, true);
     }
 
+    /**
+     * Checks that the key is non-empty and contains only letters of the given
+     * alphabet, throwing the same errors as encrypt and decrypt would.
+     */
+    public static void validateKey(String key, Alphabet alphabet) {
+        Objects.requireNonNull(alphabet, "alphabet");
+        keyShifts(key, alphabet);
+    }
+
     private static String transform(String text, String key, Alphabet alphabet, boolean reverse) {
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(alphabet, "alphabet");
