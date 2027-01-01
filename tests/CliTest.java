@@ -73,8 +73,54 @@ public final class CliTest {
             TestRunner.assertEquals("exit code", 2, result.exitCode());
             TestRunner.assertEquals("stdout", "", result.out());
             TestRunner.assertEquals("stderr",
-                    "Unknown command 'frobnicate'. Available commands: encode, encrypt, decode, decrypt.\n",
+                    "Unknown command 'frobnicate'. Available commands: encode, encrypt, decode, decrypt, shift, unshift.\n",
                     result.err());
+        });
+
+        runner.test("shifts and unshifts text from arguments", () -> {
+            Result shifted = run("", "shift", "3", "Hello,", "World!");
+            TestRunner.assertEquals("shift exit code", 0, shifted.exitCode());
+            TestRunner.assertEquals("shift stdout", "Khoor, Zruog!\n", shifted.out());
+            TestRunner.assertEquals("shift stderr", "", shifted.err());
+
+            Result unshifted = run("", "unshift", "3", "Khoor, Zruog!");
+            TestRunner.assertEquals("unshift exit code", 0, unshifted.exitCode());
+            TestRunner.assertEquals("unshift stdout", "Hello, World!\n", unshifted.out());
+            TestRunner.assertEquals("unshift stderr", "", unshifted.err());
+        });
+
+        runner.test("accepts negative and wrapping shift keys", () -> {
+            TestRunner.assertEquals("negative key", "ZY\n", run("", "shift", "-1", "AZ").out());
+            TestRunner.assertEquals("full alphabet", "AZ\n", run("", "shift", "26", "AZ").out());
+            TestRunner.assertEquals("two turns", "AZ\n", run("", "shift", "52", "AZ").out());
+            TestRunner.assertEquals("unshift by a negative key", "BC\n", run("", "unshift", "-1", "AB").out());
+        });
+
+        runner.test("shifts standard input line by line", () -> {
+            Result result = run("Ab\nCd!\n\n", "shift", "1");
+            TestRunner.assertEquals("exit code", 0, result.exitCode());
+            TestRunner.assertEquals("stdout", "Bc\nDe!\n\n", result.out());
+            TestRunner.assertEquals("stderr", "", result.err());
+        });
+
+        runner.test("reports missing or non-integer shift keys with exit code 2", () -> {
+            Result missing = run("", "shift");
+            TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
+            TestRunner.assertEquals("missing stdout", "", missing.out());
+            TestRunner.assertEquals("missing stderr",
+                    "Missing key for 'shift'. Usage: shift <key> [text...]\n", missing.err());
+
+            Result notANumber = run("", "unshift", "abc", "Hello");
+            TestRunner.assertEquals("non-integer exit code", 2, notANumber.exitCode());
+            TestRunner.assertEquals("non-integer stdout", "", notANumber.out());
+            TestRunner.assertEquals("non-integer stderr",
+                    "Invalid key 'abc' for 'unshift': expected an integer.\n", notANumber.err());
+
+            Result overflow = run("", "shift", "999999999999", "Hello");
+            TestRunner.assertEquals("overflow exit code", 2, overflow.exitCode());
+            TestRunner.assertEquals("overflow stdout", "", overflow.out());
+            TestRunner.assertEquals("overflow stderr",
+                    "Invalid key '999999999999' for 'shift': expected an integer.\n", overflow.err());
         });
 
         runner.test("runs the interactive prompt when no arguments are given", () -> {

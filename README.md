@@ -32,6 +32,15 @@ java -cp out EncryptDecrypt decode "1, 26; 2/25"
 given, the command reads standard input line by line and writes one result
 line per input line.
 
+The Caesar shift keeps the case of letters and leaves punctuation, digits and
+other non-alphabet characters unchanged. Keys may be negative or larger than
+the alphabet; they are reduced modulo the alphabet size:
+
+```sh
+java -cp out EncryptDecrypt shift 3 "Hello, World!"
+java -cp out EncryptDecrypt unshift 3 "Khoor, Zruog!"
+```
+
 ## Tests
 
 The checks have no dependencies beyond a JDK. They compile the sources and
