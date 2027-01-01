@@ -14,9 +14,11 @@ ciphers below do not provide real protection for sensitive text.
 
 ## Requirements
 
-A JDK 17 or newer (developed and tested with JDK 26). The main code uses only
-the standard library. The PowerShell scripts run on Windows PowerShell 5.1 or
-PowerShell 7 and need `java` and `javac` on `PATH`.
+The project was developed and tested with JDK 26. It uses only the standard
+library, and the tests use records, so a JDK 16 or newer is required. The
+PowerShell scripts were tested on Windows with Windows PowerShell 5.1 and
+need `java` and `javac` on `PATH`; `scripts/build.ps1` also locates the `jar`
+tool in `java.home` when it is not on `PATH`.
 
 ## Quick start
 
@@ -152,8 +154,8 @@ get the space-separated format.
   characters. Key case does not matter. A single-letter key is equivalent to
   the matching Caesar shift.
 
-Both alphabets are available for every cipher. A `shift`, `affine` or
-`vigenere` key that is too large for an `int` is a usage error.
+Both alphabets are available for every cipher. A `shift` or `affine` key that
+is too large for an `int` is a usage error.
 
 ## Library API
 
