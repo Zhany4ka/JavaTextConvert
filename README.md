@@ -11,8 +11,9 @@ java -cp out EncryptDecrypt
 
 Choose `encrypt` to encode English letters to their alphabet positions.
 Case is ignored. Spaces, punctuation and characters outside A–Z are skipped.
-Choose `decrypt` to turn space-separated numbers from 1 through 26 into
-uppercase English letters.
+Choose `decrypt` to turn numbers from 1 through 26 into uppercase English
+letters. Numbers may be separated by whitespace, commas, semicolons or
+slashes; repeated, leading and trailing separators are ignored.
 
 For example, `AZ BY!` encodes to `1 26 2 25` and decodes to `AZBY`.
 Previously generated strings without separators are ambiguous. Re-encode the

@@ -104,6 +104,28 @@ public final class A1Z26Test {
             TestRunner.assertTrue("long token is still named", overflow.getMessage().contains("999999999999"));
         });
 
+        runner.test("accepts commas, semicolons and slashes between numbers", () -> {
+            TestRunner.assertEquals("mixed separators", "AZBY", A1Z26.decode("1, 26; 2/25"));
+            TestRunner.assertEquals("commas only", "AZBY", A1Z26.decode("1,26,2,25"));
+            TestRunner.assertEquals("surrounding whitespace", "AZBY", A1Z26.decode(" 1 , 26 ; 2 / 25 "));
+            TestRunner.assertEquals("Cyrillic", "ПРИВ", A1Z26.decode("17, 18; 10 / 3", Alphabet.CYRILLIC));
+        });
+
+        runner.test("ignores repeated, leading and trailing separators", () -> {
+            TestRunner.assertEquals("repeated commas", "AZBY", A1Z26.decode("1,,26,,2,,25"));
+            TestRunner.assertEquals("leading and trailing separators", "AZBY", A1Z26.decode(", 1, 26; 2 / 25,"));
+            TestRunner.assertEquals("only separators", "", A1Z26.decode(" , ; / "));
+        });
+
+        runner.test("does not treat other punctuation as a separator", () -> {
+            IllegalArgumentException hyphen = TestRunner.assertThrows(
+                    IllegalArgumentException.class, () -> A1Z26.decode("1-2"));
+            TestRunner.assertTrue("hyphenated token is reported", hyphen.getMessage().contains("'1-2'"));
+            IllegalArgumentException period = TestRunner.assertThrows(
+                    IllegalArgumentException.class, () -> A1Z26.decode("1.5"));
+            TestRunner.assertTrue("decimal token is reported", period.getMessage().contains("'1.5'"));
+        });
+
         System.exit(runner.summary());
     }
 }

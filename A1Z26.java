@@ -1,10 +1,13 @@
 import java.util.Objects;
 import java.util.StringJoiner;
+import java.util.regex.Pattern;
 
 /**
  * A1Z26 codec: every letter is replaced by its 1-based position in the alphabet.
  */
 public final class A1Z26 {
+
+    private static final Pattern TOKEN_SEPARATORS = Pattern.compile("[\\s,;/]+");
 
     private A1Z26() {
     }
@@ -39,7 +42,10 @@ public final class A1Z26 {
         }
 
         StringBuilder result = new StringBuilder();
-        for (String token : encoded.split("\\s+")) {
+        for (String token : TOKEN_SEPARATORS.split(encoded)) {
+            if (token.isEmpty()) {
+                continue;
+            }
             int position = parsePosition(token, alphabet);
             result.append(alphabet.letterAt(position - 1));
         }
