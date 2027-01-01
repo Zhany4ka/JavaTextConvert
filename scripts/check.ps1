@@ -128,6 +128,28 @@ $result = Invoke-Cli -CliArgs @('decode', '27')
 Assert-CliResult -Name 'invalid data' -Result $result -ExitCode 1 -ExpectOut '' `
     -ExpectErr "Invalid token '27': expected a number from 1 to 26."
 
+$result = Invoke-Cli -CliArgs @('affine', '5', '8', 'AFFINECIPHER')
+Assert-CliResult -Name 'affine arguments' -Result $result -ExitCode 0 -ExpectOut 'IHHWVCSWFRCP' -ExpectErr ''
+
+$result = Invoke-Cli -CliArgs @('unaffine', '5', '8', 'IHHWVCSWFRCP')
+Assert-CliResult -Name 'unaffine arguments' -Result $result -ExitCode 0 -ExpectOut 'AFFINECIPHER' -ExpectErr ''
+
+$result = Invoke-Cli -CliArgs @('vigenere', 'LEMON', 'ATTACKATDAWN')
+Assert-CliResult -Name 'vigenere arguments' -Result $result -ExitCode 0 -ExpectOut 'LXFOPVEFRNHR' -ExpectErr ''
+
+$result = Invoke-Cli -CliArgs @('unvigenere', 'LEMON', 'LXFOPVEFRNHR')
+Assert-CliResult -Name 'unvigenere arguments' -Result $result -ExitCode 0 -ExpectOut 'ATTACKATDAWN' -ExpectErr ''
+
+$result = Invoke-Cli -CliArgs @('affine', '2', '1', 'A')
+Assert-CliResult -Name 'invalid affine key' -Result $result -ExitCode 2 -ExpectOut '' `
+    -ExpectErr "Invalid affine key 'a' = 2: it must be coprime with the alphabet size 26.`nRun with --help for usage."
+
+$cyrillicCipher = -join ([char[]](0x041F, 0x0441, 0x0438, 0x0433, 0x0435, 0x0443))
+$cyrillicKey = -join ([char[]](0x0430, 0x0431))
+$result = Invoke-Cli -CliArgs @('--alphabet', 'cyrillic', 'unvigenere', $cyrillicKey) `
+    -StandardInput ($cyrillicCipher + "`n")
+Assert-CliResult -Name 'Cyrillic Vigenere stdin' -Result $result -ExitCode 0 -ExpectOut $cyrillicWord -ExpectErr ''
+
 $result = Invoke-Cli -CliArgs @('shift')
 Assert-CliResult -Name 'missing key' -Result $result -ExitCode 2 -ExpectOut '' `
     -ExpectErr "Missing key for 'shift'.`nRun with --help for usage."
