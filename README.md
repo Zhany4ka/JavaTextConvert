@@ -5,8 +5,8 @@ A command-line demo of the A1Z26 letter-to-number encoding.
 Compile and run with a JDK:
 
 ```sh
-javac EncryptDecrypt.java
-java EncryptDecrypt
+javac -d out *.java
+java -cp out EncryptDecrypt
 ```
 
 Choose `encrypt` to encode English letters to their alphabet positions.
