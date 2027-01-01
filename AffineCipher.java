@@ -13,10 +13,33 @@ public final class AffineCipher {
     private AffineCipher() {
     }
 
+    /**
+     * Encrypts text with the Latin alphabet.
+     *
+     * @param text text to encrypt
+     * @param a multiplier, coprime with 26
+     * @param b additive shift
+     * @return encrypted text
+     * @see #encrypt(String, int, int, Alphabet)
+     */
     public static String encrypt(String text, int a, int b) {
         return encrypt(text, a, b, Alphabet.LATIN);
     }
 
+    /**
+     * Encrypts each alphabet letter at zero-based position {@code x} as
+     * {@code (a * x + b) mod n}. Case and non-alphabet characters are
+     * preserved.
+     *
+     * @param text text to encrypt
+     * @param a multiplier, coprime with the alphabet size
+     * @param b additive shift; may be any integer
+     * @param alphabet alphabet that defines the letter order and size
+     * @return encrypted text with the same layout and letter case
+     * @throws IllegalArgumentException when {@code a} is not coprime with the
+     *         alphabet size
+     * @throws NullPointerException when {@code text} or {@code alphabet} is null
+     */
     public static String encrypt(String text, int a, int b, Alphabet alphabet) {
         Objects.requireNonNull(alphabet, "alphabet");
         validateKey(a, alphabet);
@@ -27,10 +50,33 @@ public final class AffineCipher {
                 (index, ordinal) -> (multiplier * index + shift) % size);
     }
 
+    /**
+     * Decrypts text with the Latin alphabet.
+     *
+     * @param text text to decrypt
+     * @param a multiplier, coprime with 26
+     * @param b additive shift used during encryption
+     * @return decrypted text
+     * @see #decrypt(String, int, int, Alphabet)
+     */
     public static String decrypt(String text, int a, int b) {
         return decrypt(text, a, b, Alphabet.LATIN);
     }
 
+    /**
+     * Decrypts each alphabet letter at zero-based position {@code y} as
+     * {@code a^-1 * (y - b) mod n}. Case and non-alphabet characters are
+     * preserved.
+     *
+     * @param text text to decrypt
+     * @param a multiplier, coprime with the alphabet size
+     * @param b additive shift used during encryption
+     * @param alphabet alphabet that defines the letter order and size
+     * @return decrypted text with the same layout and letter case
+     * @throws IllegalArgumentException when {@code a} is not coprime with the
+     *         alphabet size
+     * @throws NullPointerException when {@code text} or {@code alphabet} is null
+     */
     public static String decrypt(String text, int a, int b, Alphabet alphabet) {
         Objects.requireNonNull(alphabet, "alphabet");
         validateKey(a, alphabet);
@@ -45,8 +91,11 @@ public final class AffineCipher {
     /**
      * Checks that {@code a} can be inverted modulo the alphabet size.
      *
+     * @param a multiplier to check; reduced modulo the alphabet size
+     * @param alphabet alphabet that defines the modulus
      * @throws IllegalArgumentException when {@code a} and the alphabet size
      *         are not coprime
+     * @throws NullPointerException when {@code alphabet} is null
      */
     public static void validateKey(int a, Alphabet alphabet) {
         Objects.requireNonNull(alphabet, "alphabet");

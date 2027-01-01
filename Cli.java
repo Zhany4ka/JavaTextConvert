@@ -51,6 +51,12 @@ public final class Cli {
     /**
      * Runs one CLI invocation and returns the process exit code: 0 on success,
      * 1 for invalid input data or an I/O failure, 2 for a usage error.
+     *
+     * @param args command, options, keys and optional text (empty for interactive mode)
+     * @param in source of standard-input lines
+     * @param out destination for results and prompts
+     * @param err destination for error messages
+     * @return the exit code for this invocation
      */
     public static int run(String[] args, BufferedReader in, PrintStream out, PrintStream err) {
         if (args.length == 0) {

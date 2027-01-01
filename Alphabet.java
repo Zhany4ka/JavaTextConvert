@@ -18,6 +18,11 @@ public enum Alphabet {
         this.uppercaseLetters = uppercaseLetters;
     }
 
+    /**
+     * Returns the number of letters in this alphabet.
+     *
+     * @return 26 for Latin and 33 for Cyrillic
+     */
     public int size() {
         return uppercaseLetters.length();
     }
@@ -25,6 +30,9 @@ public enum Alphabet {
     /**
      * Returns the zero-based index of a letter, or -1 when the character is
      * not part of this alphabet.
+     *
+     * @param character the letter to look up in either case
+     * @return zero-based position of the letter, or -1 for a non-member
      */
     public int indexOf(char character) {
         for (int index = 0; index < uppercaseLetters.length(); index++) {
@@ -38,6 +46,11 @@ public enum Alphabet {
 
     /**
      * Returns the uppercase letter at a zero-based index.
+     *
+     * @param index zero-based letter position
+     * @return the uppercase letter at that position
+     * @throws IllegalArgumentException when the index is negative or is not
+     *         smaller than {@link #size()}
      */
     public char letterAt(int index) {
         if (index < 0 || index >= uppercaseLetters.length()) {

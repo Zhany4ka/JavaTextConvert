@@ -15,18 +15,59 @@ public final class VigenereCipher {
     private VigenereCipher() {
     }
 
+    /**
+     * Encrypts text with the Latin alphabet.
+     *
+     * @param text text to encrypt
+     * @param key non-empty key made of Latin letters
+     * @return encrypted text
+     * @see #encrypt(String, String, Alphabet)
+     */
     public static String encrypt(String text, String key) {
         return encrypt(text, key, Alphabet.LATIN);
     }
 
+    /**
+     * Encrypts each alphabet letter using the next key letter's zero-based
+     * position as a Caesar shift. The key advances only on alphabet letters;
+     * case and non-alphabet characters are preserved.
+     *
+     * @param text text to encrypt
+     * @param key non-empty key made of alphabet letters
+     * @param alphabet alphabet that defines the letters and key positions
+     * @return encrypted text with the same layout and letter case
+     * @throws IllegalArgumentException when the key is empty or contains a
+     *         character outside the alphabet
+     * @throws NullPointerException when an argument is null
+     */
     public static String encrypt(String text, String key, Alphabet alphabet) {
         return transform(text, key, alphabet, false);
     }
 
+    /**
+     * Decrypts text with the Latin alphabet.
+     *
+     * @param text text to decrypt
+     * @param key non-empty key made of Latin letters
+     * @return decrypted text
+     * @see #decrypt(String, String, Alphabet)
+     */
     public static String decrypt(String text, String key) {
         return decrypt(text, key, Alphabet.LATIN);
     }
 
+    /**
+     * Reverses {@link #encrypt(String, String, Alphabet)} for the same key,
+     * alphabet and text layout.
+     *
+     * @param text text to decrypt
+     * @param key non-empty key made of alphabet letters
+     * @param alphabet alphabet that defines the letters and key positions
+     * @return decrypted text with the same layout and letter case
+     * @throws IllegalArgumentException when the key is empty or contains a
+     *         character outside the alphabet
+     * @throws NullPointerException when an argument is null
+     */
     public static String decrypt(String text, String key, Alphabet alphabet) {
         return transform(text, key, alphabet, true);
     }
@@ -34,6 +75,12 @@ public final class VigenereCipher {
     /**
      * Checks that the key is non-empty and contains only letters of the given
      * alphabet, throwing the same errors as encrypt and decrypt would.
+     *
+     * @param key key to check
+     * @param alphabet alphabet that the key letters must belong to
+     * @throws IllegalArgumentException when the key is empty or contains a
+     *         character outside the alphabet
+     * @throws NullPointerException when an argument is null
      */
     public static void validateKey(String key, Alphabet alphabet) {
         Objects.requireNonNull(alphabet, "alphabet");
