@@ -49,6 +49,40 @@ public final class A1Z26Test {
             TestRunner.assertThrows(IllegalArgumentException.class, () -> A1Z26.decode("1.5"));
         });
 
+        runner.test("encodes Cyrillic letters with their own positions", () -> {
+            TestRunner.assertEquals("Russian word", "17 18 10 3 6 20", A1Z26.encode("Привет", Alphabet.CYRILLIC));
+            TestRunner.assertEquals("Ё is the seventh letter", "7 7", A1Z26.encode("Ёё", Alphabet.CYRILLIC));
+            TestRunner.assertEquals("alphabet ends", "1 33", A1Z26.encode("Ая", Alphabet.CYRILLIC));
+        });
+
+        runner.test("keeps Latin and Cyrillic alphabets separate", () -> {
+            TestRunner.assertEquals("Latin ignored by Cyrillic", "17 18 10 3 6 20",
+                    A1Z26.encode("Привет Hello", Alphabet.CYRILLIC));
+            TestRunner.assertEquals("Cyrillic ignored by Latin", "8 5 12 12 15",
+                    A1Z26.encode("Привет Hello", Alphabet.LATIN));
+            TestRunner.assertEquals("Cyrillic alone with Latin", "", A1Z26.encode("Привет"));
+        });
+
+        runner.test("decodes Cyrillic positions to uppercase letters", () -> {
+            TestRunner.assertEquals("Russian word", "ПРИВЕТ", A1Z26.decode("17 18 10 3 6 20", Alphabet.CYRILLIC));
+            TestRunner.assertEquals("Ё and Я", "ЁЯ", A1Z26.decode("7 33", Alphabet.CYRILLIC));
+            TestRunner.assertEquals("position 27 exists only in Cyrillic", "Щ", A1Z26.decode("27", Alphabet.CYRILLIC));
+            TestRunner.assertEquals("Latin letters come from the Latin alphabet", "АШ", A1Z26.decode("1 26", Alphabet.CYRILLIC));
+        });
+
+        runner.test("validates positions against the selected alphabet", () -> {
+            TestRunner.assertThrows(IllegalArgumentException.class, () -> A1Z26.decode("34", Alphabet.CYRILLIC));
+            TestRunner.assertThrows(IllegalArgumentException.class, () -> A1Z26.decode("27"));
+            TestRunner.assertThrows(IllegalArgumentException.class, () -> A1Z26.decode("0", Alphabet.CYRILLIC));
+        });
+
+        runner.test("rejects missing arguments", () -> {
+            TestRunner.assertThrows(NullPointerException.class, () -> A1Z26.encode(null));
+            TestRunner.assertThrows(NullPointerException.class, () -> A1Z26.encode("A", null));
+            TestRunner.assertThrows(NullPointerException.class, () -> A1Z26.decode(null));
+            TestRunner.assertThrows(NullPointerException.class, () -> A1Z26.decode("1", null));
+        });
+
         System.exit(runner.summary());
     }
 }

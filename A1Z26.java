@@ -10,20 +10,29 @@ public final class A1Z26 {
     }
 
     public static String encode(String text) {
+        return encode(text, Alphabet.LATIN);
+    }
+
+    public static String encode(String text, Alphabet alphabet) {
         Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(alphabet, "alphabet");
         StringJoiner result = new StringJoiner(" ");
-        for (char letter : text.toCharArray()) {
-            if (letter >= 'A' && letter <= 'Z') {
-                result.add(Integer.toString(letter - 'A' + 1));
-            } else if (letter >= 'a' && letter <= 'z') {
-                result.add(Integer.toString(letter - 'a' + 1));
+        for (int index = 0; index < text.length(); index++) {
+            int position = alphabet.indexOf(text.charAt(index));
+            if (position >= 0) {
+                result.add(Integer.toString(position + 1));
             }
         }
         return result.toString();
     }
 
     public static String decode(String text) {
+        return decode(text, Alphabet.LATIN);
+    }
+
+    public static String decode(String text, Alphabet alphabet) {
         Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(alphabet, "alphabet");
         String encoded = text.trim();
         if (encoded.isEmpty()) {
             return "";
@@ -31,11 +40,27 @@ public final class A1Z26 {
 
         StringBuilder result = new StringBuilder();
         for (String token : encoded.split("\\s+")) {
-            if (!token.matches("[1-9]|1[0-9]|2[0-6]")) {
-                throw new IllegalArgumentException("Expected numbers from 1 to 26 separated by spaces.");
+            int position = parsePosition(token, alphabet);
+            if (position < 0) {
+                throw new IllegalArgumentException(
+                        "Expected numbers from 1 to " + alphabet.size() + " separated by spaces.");
             }
-            result.append((char) ('A' + Integer.parseInt(token) - 1));
+            result.append(alphabet.letterAt(position - 1));
         }
         return result.toString();
+    }
+
+    private static int parsePosition(String token, Alphabet alphabet) {
+        if (token.isEmpty() || token.length() > 9) {
+            return -1;
+        }
+        for (int index = 0; index < token.length(); index++) {
+            char digit = token.charAt(index);
+            if (digit < '0' || digit > '9') {
+                return -1;
+            }
+        }
+        int position = Integer.parseInt(token);
+        return position >= 1 && position <= alphabet.size() ? position : -1;
     }
 }
