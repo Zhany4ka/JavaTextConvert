@@ -77,6 +77,17 @@ java -cp out EncryptDecrypt unvigenere LEMON "Lxfopv ef rnhr!"
 Run `java -cp out EncryptDecrypt --help` for the full command list, options
 and exit codes.
 
+## Runnable JAR
+
+`scripts/build.ps1` compiles the sources and packages
+`out/javatextconvert.jar` with `EncryptDecrypt` as its main class:
+
+```sh
+powershell -File scripts/build.ps1
+java -jar out/javatextconvert.jar encode "AZ BY!"
+java -jar out/javatextconvert.jar --help
+```
+
 ## Tests
 
 The checks have no dependencies beyond a JDK. They compile the sources and
