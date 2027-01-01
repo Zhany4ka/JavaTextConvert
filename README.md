@@ -53,6 +53,9 @@ java -cp out EncryptDecrypt --alphabet cyrillic decode "17 18 10 3 6 20"
 
 `--` ends option parsing, so text that starts with a dash can follow it.
 
+Run `java -cp out EncryptDecrypt --help` for the full command list, options
+and exit codes.
+
 ## Tests
 
 The checks have no dependencies beyond a JDK. They compile the sources and

@@ -73,7 +73,7 @@ public final class CliTest {
             TestRunner.assertEquals("exit code", 2, result.exitCode());
             TestRunner.assertEquals("stdout", "", result.out());
             TestRunner.assertEquals("stderr",
-                    "Unknown command 'frobnicate'. Available commands: encode, encrypt, decode, decrypt, shift, unshift.\n",
+                    "Unknown command 'frobnicate'.\nRun with --help for usage.\n",
                     result.err());
         });
 
@@ -108,19 +108,21 @@ public final class CliTest {
             TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
             TestRunner.assertEquals("missing stdout", "", missing.out());
             TestRunner.assertEquals("missing stderr",
-                    "Missing key for 'shift'. Usage: shift <key> [text...]\n", missing.err());
+                    "Missing key for 'shift'.\nRun with --help for usage.\n", missing.err());
 
             Result notANumber = run("", "unshift", "abc", "Hello");
             TestRunner.assertEquals("non-integer exit code", 2, notANumber.exitCode());
             TestRunner.assertEquals("non-integer stdout", "", notANumber.out());
             TestRunner.assertEquals("non-integer stderr",
-                    "Invalid key 'abc' for 'unshift': expected an integer.\n", notANumber.err());
+                    "Invalid key 'abc' for 'unshift': expected an integer.\nRun with --help for usage.\n",
+                    notANumber.err());
 
             Result overflow = run("", "shift", "999999999999", "Hello");
             TestRunner.assertEquals("overflow exit code", 2, overflow.exitCode());
             TestRunner.assertEquals("overflow stdout", "", overflow.out());
             TestRunner.assertEquals("overflow stderr",
-                    "Invalid key '999999999999' for 'shift': expected an integer.\n", overflow.err());
+                    "Invalid key '999999999999' for 'shift': expected an integer.\nRun with --help for usage.\n",
+                    overflow.err());
         });
 
         runner.test("selects the Cyrillic alphabet for every command", () -> {
@@ -165,35 +167,41 @@ public final class CliTest {
             TestRunner.assertEquals("missing exit code", 2, missing.exitCode());
             TestRunner.assertEquals("missing stdout", "", missing.out());
             TestRunner.assertEquals("missing stderr",
-                    "Missing value for '--alphabet'. Expected 'latin' or 'cyrillic'.\n", missing.err());
+                    "Missing value for '--alphabet'. Expected 'latin' or 'cyrillic'.\nRun with --help for usage.\n",
+                    missing.err());
 
             Result missingShort = run("", "-a");
             TestRunner.assertEquals("missing short exit code", 2, missingShort.exitCode());
             TestRunner.assertEquals("missing short stderr",
-                    "Missing value for '-a'. Expected 'latin' or 'cyrillic'.\n", missingShort.err());
+                    "Missing value for '-a'. Expected 'latin' or 'cyrillic'.\nRun with --help for usage.\n",
+                    missingShort.err());
 
             Result unknown = run("", "--alphabet", "greek", "encode", "A");
             TestRunner.assertEquals("unknown exit code", 2, unknown.exitCode());
             TestRunner.assertEquals("unknown stdout", "", unknown.out());
             TestRunner.assertEquals("unknown stderr",
-                    "Unknown alphabet 'greek'. Expected 'latin' or 'cyrillic'.\n", unknown.err());
+                    "Unknown alphabet 'greek'. Expected 'latin' or 'cyrillic'.\nRun with --help for usage.\n",
+                    unknown.err());
 
             Result empty = run("", "--alphabet=", "encode", "A");
             TestRunner.assertEquals("empty exit code", 2, empty.exitCode());
             TestRunner.assertEquals("empty stderr",
-                    "Missing value for '--alphabet'. Expected 'latin' or 'cyrillic'.\n", empty.err());
+                    "Missing value for '--alphabet'. Expected 'latin' or 'cyrillic'.\nRun with --help for usage.\n",
+                    empty.err());
         });
 
         runner.test("rejects unknown options and missing commands", () -> {
             Result unknownOption = run("", "encode", "--bogus", "A");
             TestRunner.assertEquals("option exit code", 2, unknownOption.exitCode());
             TestRunner.assertEquals("option stdout", "", unknownOption.out());
-            TestRunner.assertEquals("option stderr", "Unknown option '--bogus'.\n", unknownOption.err());
+            TestRunner.assertEquals("option stderr",
+                    "Unknown option '--bogus'.\nRun with --help for usage.\n", unknownOption.err());
 
             Result missingCommand = run("", "--alphabet", "cyrillic");
             TestRunner.assertEquals("command exit code", 2, missingCommand.exitCode());
             TestRunner.assertEquals("command stdout", "", missingCommand.out());
-            TestRunner.assertEquals("command stderr", "Missing command.\n", missingCommand.err());
+            TestRunner.assertEquals("command stderr",
+                    "Missing command.\nRun with --help for usage.\n", missingCommand.err());
         });
 
         runner.test("treats arguments after -- as literal text", () -> {
@@ -208,6 +216,50 @@ public final class CliTest {
                     run("", "--", "encode", "AZ").out());
             TestRunner.assertEquals("negative key after --", "ZY\n",
                     run("", "shift", "--", "-1", "AZ").out());
+        });
+
+        runner.test("prints usage for --help, -h and the help command", () -> {
+            for (String[] invocation : new String[][] {{"--help"}, {"-h"}, {"help"}}) {
+                Result result = run("", invocation);
+                TestRunner.assertEquals("exit code", 0, result.exitCode());
+                TestRunner.assertEquals("stdout", normalize(Cli.USAGE), result.out());
+                TestRunner.assertEquals("stderr", "", result.err());
+            }
+            Result beforeCommand = run("", "encode", "--help", "Hello");
+            TestRunner.assertEquals("option before command exit code", 0, beforeCommand.exitCode());
+            TestRunner.assertEquals("option before command stdout", normalize(Cli.USAGE), beforeCommand.out());
+            TestRunner.assertEquals("option before command stderr", "", beforeCommand.err());
+
+            Result helpWithExtra = run("", "help", "encode");
+            TestRunner.assertEquals("extra arguments exit code", 0, helpWithExtra.exitCode());
+            TestRunner.assertEquals("extra arguments stdout", normalize(Cli.USAGE), helpWithExtra.out());
+        });
+
+        runner.test("describes commands, options and exit codes in the help text", () -> {
+            String usage = normalize(Cli.USAGE);
+            for (String expected : new String[] {
+                    "Usage:",
+                    "encode, encrypt",
+                    "decode, decrypt",
+                    "shift <key>",
+                    "unshift <key>",
+                    "-a, --alphabet <name>",
+                    "-h, --help",
+                    "Treat all following arguments as text",
+                    "standard input",
+                    "Exit status: 0 success, 1 invalid input data or I/O error, 2 usage error."}) {
+                TestRunner.assertTrue("help mentions <" + expected + ">", usage.contains(expected));
+            }
+        });
+
+        runner.test("treats --help after -- as ordinary text", () -> {
+            TestRunner.assertEquals("encode literal option", "8 5 12 16\n",
+                    run("", "encode", "--", "--help").out());
+            Result decoded = run("", "decode", "--", "--help");
+            TestRunner.assertEquals("decode exit code", 1, decoded.exitCode());
+            TestRunner.assertEquals("decode stdout", "", decoded.out());
+            TestRunner.assertEquals("decode stderr",
+                    "Invalid token '--help': expected a number from 1 to 26.\n", decoded.err());
         });
 
         runner.test("runs the interactive prompt when no arguments are given", () -> {

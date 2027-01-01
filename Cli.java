@@ -11,6 +11,33 @@ import java.util.Locale;
  */
 public final class Cli {
 
+    static final String USAGE = String.join(System.lineSeparator(),
+            "JavaTextConvert - convert text with alphabet positions",
+            "",
+            "Usage:",
+            "  java EncryptDecrypt                                  interactive A1Z26 mode",
+            "  java EncryptDecrypt <command> [options] [text...]    run one command",
+            "  java EncryptDecrypt <command> [options]              read lines from standard input",
+            "",
+            "Commands:",
+            "  encode, encrypt        Encode letters as 1-based alphabet positions (A1Z26)",
+            "  decode, decrypt        Decode position numbers back to uppercase letters",
+            "  shift <key>            Caesar-shift letters by <key>, preserving case",
+            "  unshift <key>          Undo a Caesar shift by <key>",
+            "  help                   Show this help",
+            "",
+            "Options:",
+            "  -a, --alphabet <name>  latin (26 letters, default) or cyrillic (33 letters)",
+            "  -h, --help             Show this help",
+            "  --                     Treat all following arguments as text",
+            "",
+            "If no text arguments follow the command and its key, lines are read from",
+            "standard input. Text arguments are joined with single spaces. Non-alphabet",
+            "characters are preserved by shift/unshift and skipped by encode. Decode",
+            "accepts numbers separated by whitespace, commas, semicolons or slashes.",
+            "",
+            "Exit status: 0 success, 1 invalid input data or I/O error, 2 usage error.");
+
     private Cli() {
     }
 
@@ -31,16 +58,20 @@ public final class Cli {
                 optionsEnded = true;
                 continue;
             }
+            if (!optionsEnded && (argument.equals("--help") || argument.equals("-h"))) {
+                out.print(USAGE);
+                return 0;
+            }
             if (!optionsEnded && (argument.equals("--alphabet") || argument.equals("-a"))) {
                 if (index + 1 >= args.length) {
-                    err.println("Missing value for '" + argument + "'. Expected 'latin' or 'cyrillic'.");
-                    return 2;
+                    return usageError(err, "Missing value for '" + argument
+                            + "'. Expected 'latin' or 'cyrillic'.");
                 }
                 String value = args[++index];
                 Alphabet parsed = parseAlphabet(value);
                 if (parsed == null) {
-                    err.println("Unknown alphabet '" + value + "'. Expected 'latin' or 'cyrillic'.");
-                    return 2;
+                    return usageError(err, "Unknown alphabet '" + value
+                            + "'. Expected 'latin' or 'cyrillic'.");
                 }
                 alphabet = parsed;
                 continue;
@@ -49,24 +80,21 @@ public final class Cli {
                 String value = argument.substring("--alphabet=".length());
                 Alphabet parsed = value.isEmpty() ? null : parseAlphabet(value);
                 if (parsed == null) {
-                    err.println(value.isEmpty()
+                    return usageError(err, value.isEmpty()
                             ? "Missing value for '--alphabet'. Expected 'latin' or 'cyrillic'."
                             : "Unknown alphabet '" + value + "'. Expected 'latin' or 'cyrillic'.");
-                    return 2;
                 }
                 alphabet = parsed;
                 continue;
             }
             if (!optionsEnded && argument.startsWith("-") && argument.length() > 1
                     && !isNegativeInteger(argument)) {
-                err.println("Unknown option '" + argument + "'.");
-                return 2;
+                return usageError(err, "Unknown option '" + argument + "'.");
             }
             positional.add(argument);
         }
         if (positional.isEmpty()) {
-            err.println("Missing command.");
-            return 2;
+            return usageError(err, "Missing command.");
         }
         String command = positional.get(0);
         String[] textArgs = positional.subList(1, positional.size()).toArray(new String[0]);
@@ -82,11 +110,18 @@ public final class Cli {
                 return runKeyed(textArgs, in, out, err, false, command, selectedAlphabet);
             case "unshift":
                 return runKeyed(textArgs, in, out, err, true, command, selectedAlphabet);
+            case "help":
+                out.print(USAGE);
+                return 0;
             default:
-                err.println("Unknown command '" + command
-                        + "'. Available commands: encode, encrypt, decode, decrypt, shift, unshift.");
-                return 2;
+                return usageError(err, "Unknown command '" + command + "'.");
         }
+    }
+
+    private static int usageError(PrintStream err, String message) {
+        err.println(message);
+        err.println("Run with --help for usage.");
+        return 2;
     }
 
     private static Alphabet parseAlphabet(String value) {
@@ -116,15 +151,14 @@ public final class Cli {
     private static int runKeyed(String[] textArgs, BufferedReader in, PrintStream out, PrintStream err,
                                 boolean reverse, String command, Alphabet alphabet) {
         if (textArgs.length == 0) {
-            err.println("Missing key for '" + command + "'. Usage: " + command + " <key> [text...]");
-            return 2;
+            return usageError(err, "Missing key for '" + command + "'.");
         }
         int key;
         try {
             key = Integer.parseInt(textArgs[0]);
         } catch (NumberFormatException exception) {
-            err.println("Invalid key '" + textArgs[0] + "' for '" + command + "': expected an integer.");
-            return 2;
+            return usageError(err,
+                    "Invalid key '" + textArgs[0] + "' for '" + command + "': expected an integer.");
         }
         String[] remaining = Arrays.copyOfRange(textArgs, 1, textArgs.length);
         return runTransform(remaining, in, out, err,
